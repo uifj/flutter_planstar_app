@@ -142,6 +142,10 @@ final class AppL10n {
   String get authMoreWays => _authL10n.authMoreWays;
   String get authWechatLogin => _authL10n.authWechatLogin;
   String get authPhoneInvalid => _authL10n.authPhoneInvalid;
+  String get authEmailHint => _authL10n.authEmailHint;
+  String get authEmailInvalid => _authL10n.authEmailInvalid;
+  String get authSwitchToEmail => _authL10n.authSwitchToEmail;
+  String get authSwitchToPhone => _authL10n.authSwitchToPhone;
   String get authPasswordTooShort => _authL10n.authPasswordTooShort;
   String get authCodeTooShort => _authL10n.authCodeTooShort;
   String get authAgreementRequired => _authL10n.authAgreementRequired;
@@ -1086,6 +1090,12 @@ final class AppL10n {
   String get settingsPage_172 => _userL10n.settingsPage_172;
   String get settingsPage_180 => _userL10n.settingsPage_180;
   String get settingsPage_188 => _userL10n.settingsPage_188;
+  String get settingsPageCheckUpdate => _userL10n.settingsPageCheckUpdate;
+  String settingsPageNewVersion(String version) => _userL10n.settingsPageNewVersion(version);
+  String get settingsPageUpdateNow => _userL10n.settingsPageUpdateNow;
+  String get settingsPageDownloading => _userL10n.settingsPageDownloading;
+  String get settingsPageReadyInstall => _userL10n.settingsPageReadyInstall;
+  String get settingsPageUpdateFailed => _userL10n.settingsPageUpdateFailed;
   String get settingsPageGroupAccount => _userL10n.settingsPageGroupAccount;
   String get settingsPageGroupGeneral => _userL10n.settingsPageGroupGeneral;
   String get settingsPageGroupAbout => _userL10n.settingsPageGroupAbout;

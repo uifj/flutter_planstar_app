@@ -86,9 +86,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     ..onTap = () => _showTerms(context.l10n.authAgreementPrivacy);
 
   bool _passwordMode = false;
+  bool _emailMode = false;
   bool _agreed = false;
 
   static final RegExp _phonePattern = RegExp(r'^1[3-9]\d{9}$');
+  static final RegExp _emailPattern = RegExp(
+    r'^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$',
+  );
 
   /// 图形验证码最多补几轮。服务端如果一直回 `needCaptcha`（或每次都说
   /// 字符错），无限重试会把用户困在对话框里。
@@ -122,10 +126,26 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   bool get _phoneValid => _phonePattern.hasMatch(_phone.text.trim());
 
+  bool get _emailValid => _emailPattern.hasMatch(_phone.text.trim());
+
+  /// 手机号与邮箱共用同一个输入框，按当前模式选择校验规则。
+  bool get _accountValid => _emailMode ? _emailValid : _phoneValid;
+
   bool get _credentialValid =>
       _passwordMode ? _password.text.length >= 6 : _code.text.length == 6;
 
-  bool get _canSubmit => _phoneValid && _credentialValid && _agreed;
+  bool get _canSubmit => _accountValid && _credentialValid && _agreed;
+
+  /// 手机号 / 邮箱登录切换：清空输入与密码态，避免把手机号当邮箱提交。
+  void _toggleMode() {
+    setState(() {
+      _emailMode = !_emailMode;
+      _passwordMode = false;
+      _phone.clear();
+      _code.clear();
+      _password.clear();
+    });
+  }
 
   /// 登录成功 / 关闭后要去的地方。
   ///
@@ -149,11 +169,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     context.go(back.startsWith('/order') ? '/' : back);
   }
 
-  /// 发登录验证码。
+  /// 发登录验证码（手机号或邮箱）。
   Future<void> _sendCode() async {
     final l10n = context.l10n;
-    if (!_phoneValid) {
-      _toast(l10n.authPhoneInvalid);
+    final bool emailMode = _emailMode;
+    if (!_accountValid) {
+      _toast(emailMode ? l10n.authEmailInvalid : l10n.authPhoneInvalid);
       return;
     }
     // 冷却中 / 请求在飞：按钮看起来是灰的，这里也必须拦住——
@@ -164,13 +185,17 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       return;
     }
 
-    final String phone = _phone.text.trim();
+    final String account = _phone.text.trim();
     final AuthController controller = ref.read(authControllerProvider.notifier);
 
-    AuthFailure? failure = await controller.sendCode(phone);
+    AuthFailure? failure = emailMode
+        ? await controller.sendEmailCode(account)
+        : await controller.sendCode(account);
     failure = await _resolveCaptcha(
       failure,
-      (String captcha) => controller.sendCode(phone, captcha: captcha),
+      (String captcha) => emailMode
+          ? controller.sendEmailCode(account, captcha: captcha)
+          : controller.sendCode(account, captcha: captcha),
     );
 
     if (!mounted) {
@@ -183,11 +208,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     }
   }
 
-  /// 提交登录。
+  /// 提交登录（手机号密码/验证码，或邮箱验证码）。
   Future<void> _submit() async {
     final l10n = context.l10n;
-    if (!_phoneValid) {
-      _toast(l10n.authPhoneInvalid);
+    if (!_accountValid) {
+      _toast(_emailMode ? l10n.authEmailInvalid : l10n.authPhoneInvalid);
       return;
     }
     if (!_credentialValid) {
@@ -202,21 +227,30 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       return;
     }
 
-    final String phone = _phone.text.trim();
+    final String account = _phone.text.trim();
+    final bool emailMode = _emailMode;
     final AuthController controller = ref.read(authControllerProvider.notifier);
 
-    AuthFailure? failure = _passwordMode
-        ? await controller.loginWithPassword(phone, _password.text)
-        : await controller.loginWithCode(phone, _code.text);
+    AuthFailure? failure = emailMode
+        ? await controller.loginWithEmail(account, _code.text)
+        : _passwordMode
+        ? await controller.loginWithPassword(account, _password.text)
+        : await controller.loginWithCode(account, _code.text);
     failure = await _resolveCaptcha(
       failure,
-      (String captcha) => _passwordMode
+      (String captcha) => emailMode
+          ? controller.loginWithEmail(
+              account,
+              _code.text,
+              captcha: captcha,
+            )
+          : _passwordMode
           ? controller.loginWithPassword(
-              phone,
+              account,
               _password.text,
               captcha: captcha,
             )
-          : controller.loginWithCode(phone, _code.text, captcha: captcha),
+          : controller.loginWithCode(account, _code.text, captcha: captcha),
     );
 
     if (!mounted) {
@@ -363,7 +397,27 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     title: l10n.authLoginTitle,
                     onClose: _close,
                   ),
-                  // 手机号行：marginTop 10dp，左右 20dp。
+                  // 手机号 / 邮箱模式切换（邮箱注册与登录共用验证码）。
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4, right: 20),
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: _toggleMode,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Text(
+                            _emailMode
+                                ? l10n.authSwitchToPhone
+                                : l10n.authSwitchToEmail,
+                            style: TextStyle(fontSize: 12, color: colors.brand),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  // 账号行：marginTop 10dp，左右 20dp。
                   Padding(
                     padding: const EdgeInsets.only(
                       top: 10,
@@ -372,12 +426,20 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     ),
                     child: _LoginField(
                       controller: _phone,
-                      hint: l10n.authPhoneHint,
-                      keyboardType: TextInputType.phone,
-                      inputFormatters: <TextInputFormatter>[
-                        FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(11),
-                      ],
+                      hint: _emailMode
+                          ? l10n.authEmailHint
+                          : l10n.authPhoneHint,
+                      keyboardType: _emailMode
+                          ? TextInputType.emailAddress
+                          : TextInputType.phone,
+                      inputFormatters: _emailMode
+                          ? <TextInputFormatter>[
+                              LengthLimitingTextInputFormatter(255),
+                            ]
+                          : <TextInputFormatter>[
+                              FilteringTextInputFormatter.digitsOnly,
+                              LengthLimitingTextInputFormatter(11),
+                            ],
                     ),
                   ),
                   const _LoginDivider(),
@@ -418,7 +480,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                   : countdown > 0
                                   ? l10n.authResendCode(countdown)
                                   : l10n.authSendCode,
-                              enabled: countdown == 0 && _phoneValid && !busy,
+                              enabled: countdown == 0 && _accountValid && !busy,
                               onTap: _sendCode,
                             ),
                           ],
@@ -486,25 +548,27 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                               ),
                             ),
                           ),
-                          GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () =>
-                                setState(() => _passwordMode = !_passwordMode),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 2,
-                              ),
-                              child: Text(
-                                _passwordMode
-                                    ? l10n.authSwitchToCode
-                                    : l10n.authSwitchToPassword,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: colors.textPrimary,
+                          // 邮箱登录只用验证码，隐藏密码切换入口。
+                          if (!_emailMode)
+                            GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () =>
+                                  setState(() => _passwordMode = !_passwordMode),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 2,
+                                ),
+                                child: Text(
+                                  _passwordMode
+                                      ? l10n.authSwitchToCode
+                                      : l10n.authSwitchToPassword,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: colors.textPrimary,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
                         ],
                       ),
                     ),

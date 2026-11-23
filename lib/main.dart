@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/app.dart';
 import 'app/network/app_bootstrap.dart';
 import 'app/network/network_providers.dart';
+import 'features/update/app_updater.dart';
 
 /// 应用装配根：`main() → 启动装配 → ProviderScope → MaterialApp.router`。
 ///
@@ -27,4 +30,21 @@ Future<void> main() async {
       child: const PlanstarApp(),
     ),
   );
+  // 非阻塞触发一次检查：不进 splash 阻塞；失败静默，结果仅预热缓存。
+  // 交互式「检查更新」入口在设置页。
+  unawaited(_warmUpdateCheck(bootstrap));
+}
+
+/// 用独立容器做一次 fire-and-forget 的更新检查，随 `runApp` 并行执行。
+Future<void> _warmUpdateCheck(AppBootstrap bootstrap) async {
+  final ProviderContainer container = ProviderContainer(
+    overrides: <Override>[appBootstrapProvider.overrideWithValue(bootstrap)],
+  );
+  try {
+    await container.read(appUpdaterProvider).checkForUpdate();
+  } catch (_) {
+    // 启动期静默失败，不打扰用户。
+  } finally {
+    container.dispose();
+  }
 }

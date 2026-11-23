@@ -9,6 +9,8 @@ import '../../app/settings_providers.dart';
 import '../../app/theme.dart';
 import '../../shared/ui/ps_cell.dart';
 import '../auth/application/auth_providers.dart';
+import '../update/app_updater.dart';
+import '../update/release_info.dart';
 import 'application/profile_providers.dart';
 import '../../l10n/l10n.dart';
 
@@ -194,6 +196,16 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               ),
               PsCell(
                 leading: Icon(
+                  LucideIcons.refreshCw,
+                  size: 18,
+                  color: colors.textSecondary,
+                ),
+                label: context.l10n.settingsPageCheckUpdate,
+                onTap: _checkForUpdate,
+                horizontalPadding: AppSpacing.md,
+              ),
+              PsCell(
+                leading: Icon(
                   LucideIcons.fileText,
                   size: 18,
                   color: colors.textSecondary,
@@ -254,6 +266,59 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   String _languageLabel(Locale locale) => locale.languageCode == 'zh'
       ? context.l10n.settingsPageLanguageZh
       : context.l10n.settingsPageLanguageEn;
+
+  Future<void> _checkForUpdate() async {
+    final AppUpdater updater = ref.read(appUpdaterProvider);
+    final ReleaseInfo? release;
+    try {
+      release = await updater.checkForUpdate();
+    } catch (_) {
+      if (mounted) _toast(context.l10n.settingsPageUpdateFailed);
+      return;
+    }
+    if (!mounted) return;
+    if (release == null) {
+      _toast(context.l10n.settingsPage_119);
+      return;
+    }
+    final ReleaseInfo info = release;
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: Text(context.l10n.settingsPageNewVersion(info.versionName)),
+        content: Text(
+          info.changelog.isEmpty ? info.versionName : info.changelog,
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(context.l10n.actionCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(context.l10n.settingsPageUpdateNow),
+          ),
+        ],
+      ),
+    );
+    if (!(confirmed ?? false) || !mounted) return;
+    await _downloadAndInstall(updater, info);
+  }
+
+  Future<void> _downloadAndInstall(
+    AppUpdater updater,
+    ReleaseInfo release,
+  ) async {
+    try {
+      _toast(context.l10n.settingsPageDownloading);
+      final apk = await updater.downloadApk(release);
+      if (!mounted) return;
+      _toast(context.l10n.settingsPageReadyInstall);
+      await updater.install(apk);
+    } catch (_) {
+      if (mounted) _toast(context.l10n.settingsPageUpdateFailed);
+    }
+  }
 
   Future<void> _confirmLogout() async {
     final bool? confirmed = await showDialog<bool>(

@@ -8,6 +8,8 @@
 /// | 密码登录 | POST | `v1/user/login` | `{ua, pw, captcha?, ct}` |
 /// | 验证码登录 | POST | `v1/user/login` | `{ua, code, captcha?, ct}` |
 /// | 发登录码 | POST | `v3/user/sendLoginCode` | `{ua, captcha?}` |
+/// | 邮箱登录/注册 | POST | `v1/user/emailLogin` | `{ea, code, captcha?}` |
+/// | 发邮箱码 | POST | `v3/user/sendEmailCode` | `{ea, captcha?}` |
 /// | 图形验证码 | GET | `v1/user/captcha` | —（返回 `image/png`） |
 ///
 /// 为什么这个文件刻意保持纯 Dart：`tool/verify_login_api.dart` 要用
@@ -47,6 +49,12 @@ final class PlanstarAuthApi {
 
   /// 图形验证码路径。
   static const String captchaPath = ApiPaths.captcha;
+
+  /// 邮箱登录/注册路径。
+  static const String emailLoginPath = ApiPaths.emailLogin;
+
+  /// 发邮箱验证码路径。
+  static const String sendEmailCodePath = ApiPaths.sendEmailCode;
 
   /// 登录。`code` 与 `password` 二选一（都为空时服务端会报错，这里不拦）。
   ///
@@ -96,6 +104,46 @@ final class PlanstarAuthApi {
       sendLoginCodePath,
       data: body,
       // 这个接口是 200 + {success, needCaptcha, errorMsg}。
+      envelope: const PassthroughEnvelope(),
+      parser: (Object? data) =>
+          SendCodeResponseDto.fromJson(asStringKeyedMap(data, what: '发验证码响应')),
+    );
+  }
+
+  /// 邮箱验证码登录/注册（服务端在账号不存在时自动注册）。
+  Future<Result<LoginResponseDto>> emailLogin({
+    required String email,
+    required String code,
+    String? captcha,
+  }) {
+    final Map<String, Object?> body = <String, Object?>{
+      'ea': email,
+      'code': code,
+    };
+    if (captcha != null && captcha.isNotEmpty) {
+      body['captcha'] = captcha;
+    }
+    return _client.post<LoginResponseDto>(
+      emailLoginPath,
+      data: body,
+      // 邮箱登录与手机号登录一样返回裸 LoginBean。
+      envelope: const PassthroughEnvelope(),
+      parser: _parseLogin,
+    );
+  }
+
+  /// 发送邮箱验证码（注册与登录共用）。
+  Future<Result<SendCodeResponseDto>> sendEmailCode({
+    required String email,
+    String? captcha,
+  }) {
+    final Map<String, Object?> body = <String, Object?>{'ea': email};
+    if (captcha != null && captcha.isNotEmpty) {
+      body['captcha'] = captcha;
+    }
+    return _client.post<SendCodeResponseDto>(
+      sendEmailCodePath,
+      data: body,
       envelope: const PassthroughEnvelope(),
       parser: (Object? data) =>
           SendCodeResponseDto.fromJson(asStringKeyedMap(data, what: '发验证码响应')),

@@ -197,6 +197,30 @@ abstract class AuthLocalizations {
   /// **'请输入正确的手机号'**
   String get authPhoneInvalid;
 
+  /// No description provided for @authEmailHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入邮箱'**
+  String get authEmailHint;
+
+  /// No description provided for @authEmailInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入正确的邮箱'**
+  String get authEmailInvalid;
+
+  /// No description provided for @authSwitchToEmail.
+  ///
+  /// In zh, this message translates to:
+  /// **'邮箱登录'**
+  String get authSwitchToEmail;
+
+  /// No description provided for @authSwitchToPhone.
+  ///
+  /// In zh, this message translates to:
+  /// **'手机号登录'**
+  String get authSwitchToPhone;
+
   /// No description provided for @authPasswordTooShort.
   ///
   /// In zh, this message translates to:

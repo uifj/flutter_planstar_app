@@ -41,6 +41,21 @@ abstract interface class AuthRepository {
     String? captcha,
   });
 
+  /// 发送邮箱验证码（`POST v3/user/sendEmailCode`，注册与登录共用）。
+  Future<Result<SendCodeOutcome>> sendEmailCode(
+    String email, {
+    String? captcha,
+  });
+
+  /// 邮箱验证码登录/注册（`POST v1/user/emailLogin`）。
+  ///
+  /// 服务端在邮箱未注册时自动创建账号，客户端不需要区分注册与登录。
+  Future<Result<AuthSession>> loginWithEmail(
+    String email,
+    String code, {
+    String? captcha,
+  });
+
   /// 密码登录（`POST v1/user/login`，body 带 `pw`）。
   ///
   /// `⚠` 实测服务端当前**已关闭密码登录**：任何 `pw` 请求都返回

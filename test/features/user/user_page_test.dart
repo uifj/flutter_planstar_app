@@ -353,4 +353,17 @@ final class _RestoreOnlyRepository implements AuthRepository {
     String phone, {
     String? captcha,
   }) async => throw StateError('「我的」页不该发验证码');
+
+  @override
+  Future<Result<SendCodeOutcome>> sendEmailCode(
+    String email, {
+    String? captcha,
+  }) async => throw StateError('「我的」页不该发验证码');
+
+  @override
+  Future<Result<AuthSession>> loginWithEmail(
+    String email,
+    String code, {
+    String? captcha,
+  }) async => throw StateError('「我的」页不该发起登录');
 }

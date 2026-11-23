@@ -62,6 +62,18 @@ class AuthLocalizationsZh extends AuthLocalizations {
   String get authPhoneInvalid => '请输入正确的手机号';
 
   @override
+  String get authEmailHint => '请输入邮箱';
+
+  @override
+  String get authEmailInvalid => '请输入正确的邮箱';
+
+  @override
+  String get authSwitchToEmail => '邮箱登录';
+
+  @override
+  String get authSwitchToPhone => '手机号登录';
+
+  @override
   String get authPasswordTooShort => '密码至少 6 位';
 
   @override

@@ -279,6 +279,26 @@ class UserLocalizationsZh extends UserLocalizations {
   String get settingsPage_188 => '已退出登录';
 
   @override
+  String get settingsPageCheckUpdate => '检查更新';
+
+  @override
+  String settingsPageNewVersion(String version) {
+    return '发现新版本 $version';
+  }
+
+  @override
+  String get settingsPageUpdateNow => '立即更新';
+
+  @override
+  String get settingsPageDownloading => '正在下载更新…';
+
+  @override
+  String get settingsPageReadyInstall => '下载完成，即将安装';
+
+  @override
+  String get settingsPageUpdateFailed => '更新失败，请稍后重试';
+
+  @override
   String get settingsPageGroupAccount => '账号';
 
   @override

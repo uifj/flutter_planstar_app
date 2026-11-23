@@ -53,15 +53,32 @@ class AuthController extends Notifier<AuthState> {
   }
 
   /// 发登录验证码。成功返回 `null` 并开始倒计时。
-  Future<AuthFailure?> sendCode(String phone, {String? captcha}) async {
+  Future<AuthFailure?> sendCode(String phone, {String? captcha}) {
+    return _sendCode(
+      () => ref
+          .read(authRepositoryProvider)
+          .sendLoginCode(phone, captcha: captcha),
+    );
+  }
+
+  /// 发邮箱验证码（注册与登录共用）。成功返回 `null` 并开始倒计时。
+  Future<AuthFailure?> sendEmailCode(String email, {String? captcha}) {
+    return _sendCode(
+      () => ref
+          .read(authRepositoryProvider)
+          .sendEmailCode(email, captcha: captcha),
+    );
+  }
+
+  Future<AuthFailure?> _sendCode(
+    Future<Result<SendCodeOutcome>> Function() run,
+  ) async {
     if (!state.canSendCode) {
       return null;
     }
     state = state.copyWith(sendingCode: true, clearFailure: true);
 
-    final Result<SendCodeOutcome> result = await ref
-        .read(authRepositoryProvider)
-        .sendLoginCode(phone, captcha: captcha);
+    final Result<SendCodeOutcome> result = await run();
     if (_disposed) {
       return null;
     }
@@ -101,6 +118,19 @@ class AuthController extends Notifier<AuthState> {
       () => ref
           .read(authRepositoryProvider)
           .loginWithPassword(phone, password, captcha: captcha),
+    );
+  }
+
+  /// 邮箱验证码登录/注册；账号不存在时服务端自动创建。
+  Future<AuthFailure?> loginWithEmail(
+    String email,
+    String code, {
+    String? captcha,
+  }) {
+    return _login(
+      () => ref
+          .read(authRepositoryProvider)
+          .loginWithEmail(email, code, captcha: captcha),
     );
   }
 

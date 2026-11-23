@@ -408,6 +408,7 @@ final class _FakeAuthRepository implements AuthRepository {
   int logoutCalls = 0;
 
   String? lastPhone;
+  String? lastEmail;
   String? lastCode;
   String? lastPassword;
   String? lastCaptcha;
@@ -421,6 +422,30 @@ final class _FakeAuthRepository implements AuthRepository {
     lastPhone = phone;
     lastCaptcha = captcha;
     return sendCodeResult ?? const Success<SendCodeOutcome>(SendCodeOutcome());
+  }
+
+  @override
+  Future<Result<SendCodeOutcome>> sendEmailCode(
+    String email, {
+    String? captcha,
+  }) async {
+    sendCodeCalls++;
+    lastEmail = email;
+    lastCaptcha = captcha;
+    return sendCodeResult ?? const Success<SendCodeOutcome>(SendCodeOutcome());
+  }
+
+  @override
+  Future<Result<AuthSession>> loginWithEmail(
+    String email,
+    String code, {
+    String? captcha,
+  }) async {
+    loginCalls++;
+    lastEmail = email;
+    lastCode = code;
+    lastCaptcha = captcha;
+    return loginResult ?? _unconfigured();
   }
 
   @override

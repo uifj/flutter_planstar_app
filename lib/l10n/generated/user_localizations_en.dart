@@ -279,6 +279,26 @@ class UserLocalizationsEn extends UserLocalizations {
   String get settingsPage_188 => 'Signed out';
 
   @override
+  String get settingsPageCheckUpdate => 'Check for updates';
+
+  @override
+  String settingsPageNewVersion(String version) {
+    return 'New version $version';
+  }
+
+  @override
+  String get settingsPageUpdateNow => 'Update now';
+
+  @override
+  String get settingsPageDownloading => 'Downloading update…';
+
+  @override
+  String get settingsPageReadyInstall => 'Download complete, installing…';
+
+  @override
+  String get settingsPageUpdateFailed => 'Update failed, please try again';
+
+  @override
   String get settingsPageGroupAccount => 'Account';
 
   @override

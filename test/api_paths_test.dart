@@ -47,6 +47,9 @@ void main() {
     'v1/user/captcha',
     'v3/user/sendLoginCode',
     'v1/user/login',
+    'v3/user/sendEmailCode',
+    'v1/user/emailLogin',
+    'v1/update/check',
   };
 
   test('路径清单与契约完全一致（不多不少、无重复）', () {

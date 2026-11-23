@@ -36,8 +36,18 @@ final class RemoteAuthRepository implements AuthRepository {
   Future<Result<SendCodeOutcome>> sendLoginCode(
     String phone, {
     String? captcha,
-  }) async {
-    final result = await _api.sendLoginCode(phone: phone, captcha: captcha);
+  }) => _mapSendCode(_api.sendLoginCode(phone: phone, captcha: captcha));
+
+  @override
+  Future<Result<SendCodeOutcome>> sendEmailCode(
+    String email, {
+    String? captcha,
+  }) => _mapSendCode(_api.sendEmailCode(email: email, captcha: captcha));
+
+  Future<Result<SendCodeOutcome>> _mapSendCode(
+    Future<Result<SendCodeResponseDto>> pending,
+  ) async {
+    final result = await pending;
     return result.fold(
       onFailure: (Failure failure) =>
           Fail<SendCodeOutcome>(_normalize(failure)),
@@ -73,14 +83,21 @@ final class RemoteAuthRepository implements AuthRepository {
     String phone,
     String code, {
     String? captcha,
-  }) => _login(phone: phone, code: code, captcha: captcha);
+  }) => _login(account: phone, code: code, captcha: captcha);
 
   @override
   Future<Result<AuthSession>> loginWithPassword(
     String phone,
     String password, {
     String? captcha,
-  }) => _login(phone: phone, password: password, captcha: captcha);
+  }) => _login(account: phone, password: password, captcha: captcha);
+
+  @override
+  Future<Result<AuthSession>> loginWithEmail(
+    String email,
+    String code, {
+    String? captcha,
+  }) => _login(account: email, code: code, captcha: captcha, email: true);
 
   @override
   Future<Result<List<int>>> fetchCaptchaImage() => _api.fetchCaptchaImage();
@@ -92,17 +109,24 @@ final class RemoteAuthRepository implements AuthRepository {
   Future<void> logout() => _store.clear();
 
   Future<Result<AuthSession>> _login({
-    required String phone,
+    required String account,
     String? code,
     String? password,
     String? captcha,
+    bool email = false,
   }) async {
-    final result = await _api.login(
-      phone: phone,
-      code: code,
-      password: password,
-      captcha: captcha,
-    );
+    final result = email
+        ? await _api.emailLogin(
+            email: account,
+            code: code ?? '',
+            captcha: captcha,
+          )
+        : await _api.login(
+            phone: account,
+            code: code,
+            password: password,
+            captcha: captcha,
+          );
     return result.fold(
       // 两个分支都必须是 async，否则 fold 的 R 推不出来（一边 Result
       // 一边 Future<Result>）。

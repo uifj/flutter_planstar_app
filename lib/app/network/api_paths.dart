@@ -87,6 +87,11 @@ abstract final class ApiPaths {
   static const String captcha = 'v1/user/captcha';
   static const String sendLoginCode = 'v3/user/sendLoginCode';
   static const String login = 'v1/user/login';
+  static const String sendEmailCode = 'v3/user/sendEmailCode';
+  static const String emailLogin = 'v1/user/emailLogin';
+
+  // ── update ───────────────────────────────────────────────────────────
+  static const String updateCheck = 'v1/update/check';
 
   /// 所有实际使用的路径（动态段用示例 id `1` 展开），供契约自检。
   static List<String> get all => <String>[
@@ -133,5 +138,8 @@ abstract final class ApiPaths {
     captcha,
     sendLoginCode,
     login,
+    sendEmailCode,
+    emailLogin,
+    updateCheck,
   ];
 }

@@ -623,6 +623,42 @@ abstract class UserLocalizations {
   /// **'已退出登录'**
   String get settingsPage_188;
 
+  /// No description provided for @settingsPageCheckUpdate.
+  ///
+  /// In zh, this message translates to:
+  /// **'检查更新'**
+  String get settingsPageCheckUpdate;
+
+  /// No description provided for @settingsPageNewVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'发现新版本 {version}'**
+  String settingsPageNewVersion(String version);
+
+  /// No description provided for @settingsPageUpdateNow.
+  ///
+  /// In zh, this message translates to:
+  /// **'立即更新'**
+  String get settingsPageUpdateNow;
+
+  /// No description provided for @settingsPageDownloading.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在下载更新…'**
+  String get settingsPageDownloading;
+
+  /// No description provided for @settingsPageReadyInstall.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载完成，即将安装'**
+  String get settingsPageReadyInstall;
+
+  /// No description provided for @settingsPageUpdateFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新失败，请稍后重试'**
+  String get settingsPageUpdateFailed;
+
   /// No description provided for @settingsPageGroupAccount.
   ///
   /// In zh, this message translates to:

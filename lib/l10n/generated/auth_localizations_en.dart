@@ -62,6 +62,18 @@ class AuthLocalizationsEn extends AuthLocalizations {
   String get authPhoneInvalid => 'Enter a valid phone number';
 
   @override
+  String get authEmailHint => 'Enter your email';
+
+  @override
+  String get authEmailInvalid => 'Enter a valid email address';
+
+  @override
+  String get authSwitchToEmail => 'Sign in with email';
+
+  @override
+  String get authSwitchToPhone => 'Sign in with phone';
+
+  @override
   String get authPasswordTooShort => 'Password must be at least 6 characters';
 
   @override
