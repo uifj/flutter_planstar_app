@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app/locale.dart';
+import '../../app/settings_providers.dart';
 import '../../app/theme.dart';
 import '../../shared/ui/ps_cell.dart';
 import '../auth/application/auth_providers.dart';
@@ -16,9 +17,8 @@ import '../../l10n/l10n.dart';
 /// ## 为什么放在 `user` 而不是 `app`
 ///
 /// 它是"我的"里的二级页，入口在个人中心，数据（昵称/手机号）也来自
-/// `userProfileProvider`，所以留在 `user` 里。只有 [themeModeProvider] 与
-/// [appLocaleProvider] 是 app 级的——主题模式与界面语言不属于任何 feature，
-/// 放在 `app/` 下是对的，这里 import 它们是**跨层但单向**的依赖
+/// `userProfileProvider`，所以留在 `user` 里。主题模式、界面语言与通知开关
+/// 是 app 级的设备偏好，放在 `app/` 下并持久化；这里 import 它们是**跨层但单向**的依赖
 /// （feature → app 的全局状态），反过来 app 不依赖 user。
 ///
 /// ## 设计取舍
@@ -41,16 +41,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   /// 引入新依赖。
   static const String _appVersion = '1.0.1';
 
-  /// 消息通知开关（本地状态，未落盘）。
-  bool _pushEnabled = true;
-
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).extension<AppColors>() ?? AppColors.light;
     final UserProfile profile = ref.watch(userProfileProvider);
     final ThemeMode themeMode = ref.watch(themeModeProvider);
-    final Locale currentLocale = ref.watch(appLocaleProvider) ??
-        Localizations.localeOf(context);
+    final bool pushEnabled = ref.watch(pushEnabledProvider);
+    final Locale currentLocale =
+        ref.watch(appLocaleProvider) ?? Localizations.localeOf(context);
     final bool loggedIn = ref.watch(authControllerProvider).isLoggedIn;
 
     return AdaptiveScaffold(
@@ -125,10 +123,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 ),
                 label: context.l10n.settingsPage_86,
                 trailing: Switch.adaptive(
-                  value: _pushEnabled,
+                  value: pushEnabled,
                   activeTrackColor: colors.brand,
                   onChanged: (bool value) =>
-                      setState(() => _pushEnabled = value),
+                      ref.read(pushEnabledProvider.notifier).set(value),
                 ),
                 horizontalPadding: AppSpacing.md,
               ),
@@ -159,9 +157,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 label: context.l10n.settingsPageLanguage,
                 value: _languageLabel(currentLocale),
                 // 中文 ↔ 英文；未手动切换前跟随系统语言。
-                onTap: () => ref.read(appLocaleProvider.notifier).set(
-                  Locale(currentLocale.languageCode == 'zh' ? 'en' : 'zh'),
-                ),
+                onTap: () => ref
+                    .read(appLocaleProvider.notifier)
+                    .set(
+                      Locale(currentLocale.languageCode == 'zh' ? 'en' : 'zh'),
+                    ),
                 horizontalPadding: AppSpacing.md,
               ),
               PsCell(

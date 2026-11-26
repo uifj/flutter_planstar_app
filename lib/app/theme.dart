@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'network/network_providers.dart';
+import 'settings_providers.dart';
+
 /// 应用壳的主题入口。
 ///
 /// 直接复用 `core_design_system` 的三层令牌装配（L0 色板 → L1 语义槽 →
@@ -14,28 +17,24 @@ export 'package:core_design_system/core_design_system.dart'
 const String appFontFamily = 'ChillRoundGothic';
 
 /// 主题模式控制器。`system` / `light` / `dark` 三态，默认跟随系统。
-///
-/// 持久化留给后续接入 `package:core/storage.dart`：把 [set] 里的赋值改成
-/// `appStore.preferences.writeInt('themeMode', mode.index)`，
-/// [build] 里读回来即可，**不要**在 Notifier 里直接调单例。
 final class ThemeModeController extends Notifier<ThemeMode> {
   @override
-  ThemeMode build() => ThemeMode.system;
+  ThemeMode build() => ref.watch(appBootstrapProvider).settings.themeMode;
 
   /// 显式设置。
-  void set(ThemeMode mode) => state = mode;
+  Future<void> set(ThemeMode mode) async {
+    if (state == mode) return;
+    state = mode;
+    await ref.read(appSettingsStorageProvider).saveThemeMode(mode);
+  }
 
   /// 在亮/暗之间切换（当前为 `system` 时切到与系统相反的一侧）。
-  void toggle(Brightness platformBrightness) {
-    state = switch (state) {
-      ThemeMode.light => ThemeMode.dark,
-      ThemeMode.dark => ThemeMode.light,
-      ThemeMode.system =>
-        platformBrightness == Brightness.dark
-            ? ThemeMode.light
-            : ThemeMode.dark,
-    };
-  }
+  Future<void> toggle(Brightness platformBrightness) => set(switch (state) {
+    ThemeMode.light => ThemeMode.dark,
+    ThemeMode.dark => ThemeMode.light,
+    ThemeMode.system =>
+      platformBrightness == Brightness.dark ? ThemeMode.light : ThemeMode.dark,
+  });
 }
 
 /// 全局主题模式。

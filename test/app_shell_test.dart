@@ -20,12 +20,7 @@ import 'package:go_router/go_router.dart';
 GoRouter _stubRouter() {
   // 顺序必须与 `RootShell._tabs` 一致：分支索引就是底栏 tab 索引。
   // 消息 / 订单已收敛为「我的」的二级页（顶层路由），不再是底栏分支。
-  const List<String> paths = <String>[
-    '/',
-    '/discover',
-    '/project-idea',
-    '/me',
-  ];
+  const List<String> paths = <String>['/', '/discover', '/project-idea', '/me'];
   return GoRouter(
     initialLocation: '/',
     routes: <RouteBase>[
@@ -151,12 +146,11 @@ void main() {
   });
 
   group('四个 tab 在小屏不溢出', () {
-    const List<(double width, double height)> viewports =
-        <(double, double)>[
-          (360, 800),
-          (390, 844),
-          (430, 932),
-        ];
+    const List<(double width, double height)> viewports = <(double, double)>[
+      (360, 800),
+      (390, 844),
+      (430, 932),
+    ];
 
     for (final (double width, double height) in viewports) {
       testWidgets('${width.toInt()}x${height.toInt()} 下 4 个标签完整存在', (
@@ -181,17 +175,17 @@ void main() {
     }
   });
 
-  test('themeModeProvider 可切换', () {
+  test('themeModeProvider 可切换', () async {
     final ProviderContainer container = ProviderContainer();
     addTearDown(container.dispose);
 
     expect(container.read(themeModeProvider), ThemeMode.system);
-    container.read(themeModeProvider.notifier).set(ThemeMode.dark);
+    await container.read(themeModeProvider.notifier).set(ThemeMode.dark);
     expect(container.read(themeModeProvider), ThemeMode.dark);
 
     // system + 系统为暗 → 切到亮。
-    container.read(themeModeProvider.notifier).set(ThemeMode.system);
-    container.read(themeModeProvider.notifier).toggle(Brightness.dark);
+    await container.read(themeModeProvider.notifier).set(ThemeMode.system);
+    await container.read(themeModeProvider.notifier).toggle(Brightness.dark);
     expect(container.read(themeModeProvider), ThemeMode.light);
   });
 }

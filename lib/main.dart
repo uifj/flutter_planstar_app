@@ -8,7 +8,7 @@ import 'app/network/network_providers.dart';
 /// 应用装配根：`main() → 启动装配 → ProviderScope → MaterialApp.router`。
 ///
 /// 对应架构图中 `main() → ProviderScope → MaterialApp.router` 链条，中间多了一步
-/// [loadAppBootstrap]——它把"读配置 / 打开存储 / 灌 dvid 与 psSession"这三件必须在
+/// [loadAppBootstrap]——它把"读配置 / 打开存储 / 灌 dvid、会话与用户设置"这三件必须在
 /// 首个请求之前完成的事**一次性做完**，然后 override 进 Riverpod。
 ///
 /// 为什么不把这些放进 provider 里懒加载：`dioProvider` 的拦截器是同步的，

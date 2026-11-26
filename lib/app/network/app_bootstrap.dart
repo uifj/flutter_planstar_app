@@ -19,6 +19,7 @@ import 'package:flutter/foundation.dart';
 
 import '../platform/prefs_key_value_store.dart';
 import '../platform/secure_storage_store.dart';
+import '../settings.dart';
 import 'api_config.dart';
 import 'device_identity.dart';
 import 'ps_request_context.dart';
@@ -40,6 +41,7 @@ final class AppBootstrap {
     required this.assetConfig,
     required this.store,
     required this.requestContext,
+    this.settings = const AppSettings(),
   });
 
   /// 配置恒为编译期默认值（本地 assets 已移除）。
@@ -50,6 +52,9 @@ final class AppBootstrap {
 
   /// 请求上下文（`dvid` / `psSession` / 经纬度）。
   final PsRequestContext requestContext;
+
+  /// 启动时已从本地偏好恢复的用户设置。
+  final AppSettings settings;
 
   /// 由 [assetConfig] 解析出的 API 配置。
   ApiConfig get apiConfig => ApiConfig.resolve(asset: assetConfig);
@@ -69,11 +74,16 @@ final class AppBootstrap {
       requestContext: PsRequestContext(
         dvid: preferences?[dvidStorageKey] ?? generateDvid(),
       ),
+      settings: AppSettings.fromRaw(
+        themeMode: preferences?[themeModeStorageKey],
+        locale: preferences?[appLocaleStorageKey],
+        pushEnabled: preferences?[pushEnabledStorageKey],
+      ),
     );
   }
 }
 
-/// 真实装配：打开存储、灌 `dvid` 与会话令牌。
+/// 真实装配：打开存储、灌 `dvid`、会话令牌与用户设置。
 ///
 /// **不抛异常**：任何一步失败都退化成可用状态（配置空 → 编译期默认值；
 /// 存储不可用 → 内存实现）。启动期因为"读一个配置文件失败"就白屏，
@@ -84,6 +94,9 @@ Future<AppBootstrap> loadAppBootstrap({
 }) async {
   final AppConfig assetConfig = await _loadAssetConfig(configSource);
   final AppStore appStore = store ?? _openStore();
+  final AppSettings settings = await AppSettingsStorage(
+    appStore.preferences,
+  ).load();
 
   String dvid = (await _readSafely(appStore.preferences, dvidStorageKey)) ?? '';
   if (dvid.isEmpty) {
@@ -104,6 +117,7 @@ Future<AppBootstrap> loadAppBootstrap({
     assetConfig: assetConfig,
     store: appStore,
     requestContext: context,
+    settings: settings,
   );
 }
 

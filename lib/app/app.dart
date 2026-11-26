@@ -45,8 +45,7 @@ const List<LocalizationsDelegate<Object>> appLocalizationsDelegates =
 /// 与本地化 delegates。
 ///
 /// 主题来自 [AppTheme]（`core_design_system` 的三层令牌），主题模式来自
-/// [themeModeProvider]——**不再是写死的 `ThemeMode.system`**，
-/// 后续接设置页只需要 `ref.read(themeModeProvider.notifier).set(...)`。
+/// [themeModeProvider]；启动时已恢复持久化配置，切换设置会立即重建应用壳。
 ///
 /// ## l10n 是「一 feature 一套 ARB」
 ///
